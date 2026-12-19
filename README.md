@@ -32,18 +32,9 @@ Built for ContextCon (Meko by YugabyteDB). All demo data is synthetic.
 
 ## Live demo
 
-**TBD** — the hosted demo URL will be published here. Until then, the
-visual demo runs offline from `demo/index.html` (see *Visual demo*
-below); it is plain HTML/CSS/JS with relative paths and no network.
+**[https://andreataidedasilva-cpu.github.io/handoff/](https://andreataidedasilva-cpu.github.io/handoff/)** — the visual demo, hosted with GitHub Pages from `docs/`. It also runs offline from `demo/index.html` (see *Visual demo* below); plain HTML/CSS/JS, relative paths, no network.
 
-Publishing it with GitHub Pages (maintainer steps): `demo/` is the
-single source of truth; `docs/` is a synced copy, because Pages serves
-only `/` or `/docs` from a branch. After regenerating demo data, run
-`make sync-demo`, commit, then in the GitHub repository go to
-**Settings → Pages → Build and deployment → Deploy from a branch**,
-select the `main` branch and the `/docs` folder, and save. The demo
-will be served at `https://<owner>.github.io/<repo>/`. Never edit
-`docs/` by hand.
+Maintainer sync note: `demo/` is the single source of truth and `docs/` is its synced copy — after regenerating demo data, run `make sync-demo` and commit; never edit `docs/` by hand.
 
 ## The shared memories
 
