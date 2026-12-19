@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handoff — agents that remember, coordinate, and never solve it twice</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --text:#e6edf3;
+    --muted:#9aa7b4; --accent:#3fb68b; --accent2:#58a6ff; --warn:#e3a008;
+    --bad:#f26d6d; --line:#2b3442;
+    --success:#3fb68b; --state:#58a6ff; --failure:#f26d6d;
+    --fact:#c792ea; --decision:#e3a008; --draft:#8b949e;
+    --quarantined:#e3a008; --superseded:#8b949e; --expired:#6e7681;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    line-height:1.5}
+  header{padding:2.2rem 1.5rem 1rem;text-align:center}
+  h1{font-size:3rem;margin:0;letter-spacing:-.02em}
+  h1 .dot{color:var(--accent)}
+  .tagline{font-size:1.2rem;color:var(--muted);margin:.4rem 0 0}
+  .honesty{max-width:880px;margin:1rem auto 0;color:var(--muted);
+    font-size:.85rem;border:1px solid var(--line);border-radius:10px;
+    padding:.6rem .9rem;background:var(--panel)}
+  main{max-width:1080px;margin:0 auto;padding:1rem 1.5rem 3rem}
+  .agents{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;
+    margin:1.2rem 0}
+  .agent{background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:1rem;transition:border-color .3s,transform .3s}
+  .agent.active{border-color:var(--accent);transform:translateY(-3px)}
+  .agent h3{margin:0 0 .3rem;font-size:1.15rem}
+  .agent p{margin:0;color:var(--muted);font-size:.92rem}
+  .controls{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;
+    margin:1rem 0}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:.55rem 1.1rem;font-size:1rem;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);color:#06251a;font-weight:700;
+    border-color:var(--accent)}
+  .scene-nav{display:flex;gap:.45rem;flex-wrap:wrap;margin:.4rem 0 1rem}
+  .scene-nav button{padding:.35rem .8rem;font-size:.88rem;border-radius:999px}
+  .scene-nav button.current{background:var(--accent2);color:#04182e;
+    font-weight:700;border-color:var(--accent2)}
+  .stage{display:grid;grid-template-columns:1.55fr 1fr;gap:1rem}
+  @media(max-width:820px){.stage{grid-template-columns:1fr}
+    .agents{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:1.2rem}
+  .card h2{margin:.1rem 0 .4rem;font-size:1.45rem}
+  .caption{color:var(--muted);margin:0 0 1rem}
+  .step{border-left:3px solid var(--line);padding:.55rem .9rem;margin:.55rem 0;
+    opacity:.25;transition:opacity .35s,border-color .35s;white-space:pre-wrap}
+  .step.shown{opacity:1}
+  .step.current{border-left-color:var(--accent);background:var(--panel2);
+    border-radius:0 10px 10px 0}
+  .step .actor{font-weight:700;color:var(--accent2)}
+  .step .action{font-weight:600}
+  .step .detail{color:var(--muted);font-size:.93rem}
+  .step[data-status="blocked"],.step[data-status="failure"],
+  .step[data-status="escalated"],.step[data-status="quarantined"]{
+    border-left-color:var(--bad)}
+  .step[data-status="superseded"],.step[data-status="expired"]{
+    border-left-color:var(--warn)}
+  .step[data-status="resolved"]{border-left-color:var(--accent)}
+  .step[data-status="reused"],.step[data-status="avoided"],
+  .step[data-status="solved"],.step[data-status="consolidated"]{
+    border-left-color:var(--accent)}
+  .badge{display:inline-block;font-size:.72rem;font-weight:700;
+    text-transform:uppercase;letter-spacing:.06em;border-radius:999px;
+    padding:.1rem .55rem;margin-left:.5rem;background:var(--panel2);
+    color:var(--muted);border:1px solid var(--line)}
+  .memory h3,.chart h3{margin:.1rem 0 .8rem;font-size:1.05rem}
+  .bar-row{display:grid;grid-template-columns:92px 1fr 44px;gap:.6rem;
+    align-items:center;margin:.45rem 0;font-size:.9rem}
+  .bar-track{background:var(--panel2);border-radius:999px;height:16px;
+    overflow:hidden}
+  .bar-fill{height:100%;border-radius:999px;width:0;
+    transition:width .7s ease}
+  .bar-value{text-align:right;font-variant-numeric:tabular-nums}
+  .total{color:var(--muted);font-size:.88rem;margin-top:.7rem}
+  section.chart{margin-top:1rem}
+  .token-row{display:grid;grid-template-columns:190px 1fr 150px;gap:.7rem;
+    align-items:center;margin:.55rem 0;font-size:.93rem}
+  @media(max-width:640px){.token-row{grid-template-columns:120px 1fr 110px}}
+  table{width:100%;border-collapse:collapse;font-size:.92rem;margin:.6rem 0}
+  th,td{padding:.45rem .55rem;border-bottom:1px solid var(--line);
+    text-align:right;font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:600}
+  tr.highlight td{color:var(--accent);font-weight:700}
+  .note{color:var(--muted);font-size:.85rem}
+  footer{max-width:1080px;margin:0 auto;padding:0 1.5rem 2.5rem;
+    color:var(--muted);font-size:.88rem}
+  .progress{color:var(--muted);font-size:.92rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>Handoff<span class="dot">.</span></h1>
+  <p class="tagline" id="tagline"></p>
+  <p class="honesty" id="honesty"></p>
+</header>
+<main>
+  <div class="agents" id="agents"></div>
+
+  <div class="controls">
+    <button class="primary" id="playBtn" type="button">▶ Play</button>
+    <button id="prevBtn" type="button">← Previous scene</button>
+    <button id="nextBtn" type="button">Next scene →</button>
+    <button id="stepBtn" type="button">Next step</button>
+    <span class="progress" id="progress"></span>
+  </div>
+  <nav class="scene-nav" id="sceneNav" aria-label="Scenes"></nav>
+
+  <div class="stage">
+    <article class="card">
+      <h2 id="sceneTitle"></h2>
+      <p class="caption" id="sceneCaption"></p>
+      <div id="steps"></div>
+    </article>
+    <aside class="card memory">
+      <h3>Shared memory (verified records)</h3>
+      <div id="memoryBars"></div>
+      <p class="total" id="memoryTotal"></p>
+      <div id="sceneMetrics"></div>
+    </aside>
+  </div>
+
+  <section class="card chart">
+    <h3>Context tokens per scenario — same ticket (estimated)</h3>
+    <div id="tokenChart"></div>
+    <p class="note">Tokens estimated with the documented
+      ceil(characters / 4) estimator. Model calls and time are simulated;
+      error repeats counted over 10 repetitions of a known dead end.</p>
+  </section>
+
+  <section class="card chart">
+    <h3>Benchmark — 96 synthetic tickets per configuration (seed 42)</h3>
+    <div id="benchmarkTable"></div>
+    <h3>Ablation — one layer switched off at a time</h3>
+    <div id="ablationTable"></div>
+    <h3>Trust suite — injected stale / expired / poisoned / conflicted
+      memories</h3>
+    <div id="trustTable"></div>
+    <p class="note" id="benchmarkNote"></p>
+  </section>
+</main>
+<footer>
+  <p>Regenerate every number on this page from the real prototype:
+    <code>python3 -m handoff.export_demo</code> ·
+    <code>python3 -m handoff.benchmark</code> ·
+    <code>python3 -m handoff.demo</code>.
+    Fully offline: no network, no external assets, synthetic data only.</p>
+</footer>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var data = window.HANDOFF_DEMO;
+  var KIND_COLORS = {
+    success: "var(--success)", state: "var(--state)",
+    failure: "var(--failure)", fact: "var(--fact)",
+    decision: "var(--decision)", private_drafts: "var(--draft)",
+    held_drafts: "var(--warn)", quarantined: "var(--quarantined)",
+    superseded: "var(--superseded)", expired: "var(--expired)"
+  };
+  var KIND_LABELS = {
+    success: "Success", state: "State", failure: "Failure",
+    fact: "Fact", decision: "Decision",
+    private_drafts: "Drafts", held_drafts: "Held"
+  };
+
+  function el(id) { return document.getElementById(id); }
+  function esc(text) {
+    return String(text).replace(/[&<>"']/g, function (c) {
+      return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;",
+              "'": "&#39;"}[c];
+    });
+  }
+  function pct(value) { return (value * 100).toFixed(1) + "%"; }
+
+  el("tagline").textContent = data.tagline;
+  el("honesty").textContent = data.honesty;
+
+  // Agent cards -------------------------------------------------------------
+  el("agents").innerHTML = data.agents.map(function (agent) {
+    return '<div class="agent" data-agent="' + esc(agent.name) + '">' +
+      "<h3>" + esc(agent.name) + "</h3><p>" + esc(agent.role) +
+      "</p></div>";
+  }).join("");
+
+  // Scene navigation ---------------------------------------------------------
+  var sceneIndex = 0;
+  var stepIndex = 0;
+  var playing = false;
+  var timer = null;
+
+  el("sceneNav").innerHTML = data.scenes.map(function (scene, i) {
+    return '<button type="button" data-scene="' + i + '">' +
+      esc(scene.title.split("·")[0].trim()) + ". " +
+      esc(scene.id) + "</button>";
+  }).join("");
+
+  function maxMemory() {
+    var max = 1;
+    data.scenes.forEach(function (scene) {
+      data.memory_kinds.concat(["private_drafts", "held_drafts"])
+        .forEach(function (kind) {
+          max = Math.max(max, scene.memory[kind] || 0);
+        });
+    });
+    return max;
+  }
+
+  function renderMemory(scene) {
+    var max = maxMemory();
+    var kinds = data.memory_kinds.concat(["private_drafts", "held_drafts",
+      "quarantined", "superseded", "expired"]);
+    el("memoryBars").innerHTML = kinds.map(function (kind) {
+      var value = scene.memory[kind] || 0;
+      var width = Math.round(value / max * 100);
+      return '<div class="bar-row"><span>' + KIND_LABELS[kind] +
+        '</span><div class="bar-track"><div class="bar-fill" style="width:' +
+        width + "%;background:" + KIND_COLORS[kind] +
+        '"></div></div><span class="bar-value">' + value +
+        "</span></div>";
+    }).join("");
+    el("memoryTotal").textContent =
+      scene.memory.total_records + " records in store (including traces, " +
+      "notices and audits). State counts active notes only.";
+
+    var m = scene.metrics || {};
+    var lines = [];
+    if (m.context_tokens_est !== undefined) {
+      lines.push("Context: " + m.context_tokens_est + " tokens (est.)");
+    }
+    if (m.simulated_model_calls !== undefined) {
+      lines.push("Model calls: " + m.simulated_model_calls + " (simulated)");
+    }
+    if (m.promoted !== undefined) {
+      lines.push("Consolidation: " + m.raw_drafts + " drafts → " +
+        m.promoted + " promoted, " + m.duplicates_merged +
+        " duplicate merged, " + m.held_unverified + " held unverified");
+      lines.push("Scoped recall scanned " + m.scoped_scanned + " of " +
+        m.total_records + " records; cross-client in context: " +
+        m.cross_client_in_context);
+      (m.layers || []).forEach(function (layer) {
+        lines.push("Layer " + layer.name + ": " + layer.tokens + "/" +
+          layer.cap_tokens + " tokens" + (layer.used ? "" : " (not used)"));
+      });
+    }
+    if (m.stale_reused !== undefined) {
+      lines.push("Stale solution reused: " + m.stale_reused +
+        " · conflicts detected: " + m.conflicts_detected +
+        " · poisoned promoted: " + m.poisoned_promoted +
+        " · poisoned reused: " + m.poisoned_reused);
+      lines.push("Expired fact status: " + m.expired_status +
+        " · pending human reviews: " + m.pending_reviews);
+    }
+    el("sceneMetrics").innerHTML = lines.length
+      ? '<p class="total">' + lines.map(esc).join("<br>") + "</p>" : "";
+  }
+
+  function renderScene() {
+    var scene = data.scenes[sceneIndex];
+    el("sceneTitle").textContent = scene.title;
+    el("sceneCaption").textContent = scene.caption;
+    el("progress").textContent = "Scene " + (sceneIndex + 1) + " of " +
+      data.scenes.length + " · step " + Math.min(stepIndex + 1,
+      scene.steps.length) + " of " + scene.steps.length;
+    el("steps").innerHTML = scene.steps.map(function (step, i) {
+      var cls = "step" + (i <= stepIndex ? " shown" : "") +
+        (i === stepIndex ? " current" : "");
+      return '<div class="' + cls + '" data-status="' + esc(step.status) +
+        '"><span class="actor">' + esc(step.actor) +
+        '</span> <span class="action">' + esc(step.action) + "</span>" +
+        '<span class="badge">' + esc(step.status) + "</span>" +
+        '<div class="detail">' + esc(step.detail) + "</div></div>";
+    }).join("");
+    Array.prototype.forEach.call(
+      el("sceneNav").children, function (btn, i) {
+        btn.className = i === sceneIndex ? "current" : "";
+      });
+    // Highlight the agent acting in the current step.
+    var actor = scene.steps[stepIndex] ? scene.steps[stepIndex].actor : "";
+    Array.prototype.forEach.call(el("agents").children, function (card) {
+      card.className = "agent" +
+        (actor.indexOf(card.getAttribute("data-agent")) === 0
+          ? " active" : "");
+    });
+    renderMemory(scene);
+  }
+
+  function goToScene(index) {
+    sceneIndex = Math.max(0, Math.min(index, data.scenes.length - 1));
+    stepIndex = 0;
+    renderScene();
+  }
+  function nextStep() {
+    var scene = data.scenes[sceneIndex];
+    if (stepIndex < scene.steps.length - 1) {
+      stepIndex += 1;
+    } else if (sceneIndex < data.scenes.length - 1) {
+      sceneIndex += 1;
+      stepIndex = 0;
+    } else {
+      stop();
+      return;
+    }
+    renderScene();
+  }
+  function stop() {
+    playing = false;
+    if (timer) { clearInterval(timer); timer = null; }
+    el("playBtn").textContent = "▶ Play";
+  }
+  function play() {
+    if (playing) { stop(); return; }
+    if (sceneIndex === data.scenes.length - 1 &&
+        stepIndex === data.scenes[sceneIndex].steps.length - 1) {
+      goToScene(0);
+    }
+    playing = true;
+    el("playBtn").textContent = "⏸ Pause";
+    timer = setInterval(nextStep, 2600);
+  }
+
+  el("playBtn").addEventListener("click", play);
+  el("nextBtn").addEventListener("click", function () {
+    stop(); goToScene(sceneIndex + 1);
+  });
+  el("prevBtn").addEventListener("click", function () {
+    stop(); goToScene(sceneIndex - 1);
+  });
+  el("stepBtn").addEventListener("click", function () {
+    stop(); nextStep();
+  });
+  el("sceneNav").addEventListener("click", function (event) {
+    var target = event.target;
+    if (target.getAttribute("data-scene") !== null) {
+      stop();
+      goToScene(parseInt(target.getAttribute("data-scene"), 10));
+    }
+  });
+
+  // Token scenario chart ------------------------------------------------------
+  var tokenScene = data.scenes.filter(function (s) {
+    return s.metrics && s.metrics.token_scenarios;
+  })[0];
+  if (tokenScene) {
+    var rows = tokenScene.metrics.token_scenarios;
+    var maxTokens = Math.max.apply(null, rows.map(function (r) {
+      return r.context_tokens_est;
+    }));
+    el("tokenChart").innerHTML = rows.map(function (row) {
+      var width = Math.max(1, Math.round(
+        row.context_tokens_est / maxTokens * 100));
+      var color = row.scenario.indexOf("Handoff") >= 0
+        ? "var(--accent)" : "var(--accent2)";
+      return '<div class="token-row"><span>' + esc(row.scenario) +
+        '</span><div class="bar-track"><div class="bar-fill" style="width:' +
+        width + "%;background:" + color + '"></div></div><span>' +
+        row.context_tokens_est.toLocaleString("en-US") + " tokens · " +
+        row.simulated_model_calls + " calls* · " + row.error_repeats +
+        "/10 errors</span></div>";
+    }).join("");
+  }
+
+  // Benchmark + ablation tables ------------------------------------------------
+  function benchTable(rows) {
+    var head = "<table><thead><tr><th>Configuration</th>" +
+      "<th>Tokens/ticket*</th><th>Calls/ticket*</th><th>Reuse</th>" +
+      "<th>Error repeat</th><th>Scanned</th><th>Leaked</th></tr></thead>" +
+      "<tbody>";
+    var body = rows.map(function (row) {
+      var cls = row.config === "handoff" ? ' class="highlight"' : "";
+      return "<tr" + cls + "><td>" + esc(row.label) + "</td><td>" +
+        row.avg_tokens_est.toLocaleString("en-US") + "</td><td>" +
+        row.avg_simulated_calls + "</td><td>" + pct(row.reuse_rate) +
+        "</td><td>" + pct(row.error_repeat_rate) + "</td><td>" +
+        row.avg_records_scanned + "</td><td>" + row.cross_client_leaked +
+        "</td></tr>";
+    }).join("");
+    return head + body + "</tbody></table>";
+  }
+  el("benchmarkTable").innerHTML = benchTable(
+    data.benchmark.rows.filter(function (r) { return r.group === "scenario"; }));
+  el("ablationTable").innerHTML = benchTable(
+    data.benchmark.rows.filter(function (r) { return r.group === "ablation"; }));
+  if (data.benchmark.trust) {
+    var trustHead = "<table><thead><tr><th>Configuration</th>" +
+      "<th>Tokens/ticket*</th><th>Calls/ticket*</th><th>Reuse</th>" +
+      "<th>Correct reuse</th><th>Improper reuse</th>" +
+      "<th>Conflicts detected</th><th>Leaked</th></tr></thead><tbody>";
+    el("trustTable").innerHTML = trustHead +
+      data.benchmark.trust.rows.map(function (row) {
+        var cls = row.config === "trust_on" ? ' class="highlight"' : "";
+        return "<tr" + cls + "><td>" + esc(row.label) + "</td><td>" +
+          row.avg_tokens_est.toLocaleString("en-US") + "</td><td>" +
+          row.avg_simulated_calls + "</td><td>" + pct(row.reuse_rate) +
+          "</td><td>" + pct(row.correct_reuse_rate) + "</td><td>" +
+          pct(row.improper_reuse_rate) + "</td><td>" +
+          row.conflicts_detected + "</td><td>" +
+          row.cross_client_leaked + "</td></tr>";
+      }).join("") + "</tbody></table>" +
+      '<p class="note">' + esc(data.benchmark.trust.notes) + "</p>";
+  }
+  el("benchmarkNote").textContent = data.benchmark.notes +
+    " Leaked = cross-client records entering context or being reused.";
+
+  renderScene();
+})();
+</script>
+</body>
+</html>
