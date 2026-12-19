@@ -1,0 +1,242 @@
+{
+  "seed": 42,
+  "tickets_per_config": 96,
+  "clients": [
+    "northwind",
+    "globex",
+    "initech",
+    "umbrella"
+  ],
+  "problems": 12,
+  "token_estimator": "ceil(characters / 4), estimated",
+  "simulated_calls": {
+    "reuse": 0,
+    "solve": 2,
+    "solve_after_failure": 3,
+    "no_memory": 3,
+    "full_dump": 2
+  },
+  "simulated_seconds_per_call": 0.85,
+  "notes": "Synthetic deterministic workload. Solver is the deterministic stand-in; model calls/time simulated; tokens estimated. Memory behaviour (scoped search, layered recall, reuse, failure avoidance, consolidation, leakage) is measured through the real code paths.",
+  "rows": [
+    {
+      "config": "no_memory",
+      "label": "No memory",
+      "group": "scenario",
+      "tickets": 96,
+      "avg_tokens_est": 182.3,
+      "total_tokens_est": 17503,
+      "avg_simulated_calls": 3.0,
+      "simulated_time_s_per_ticket": 2.55,
+      "reuse_rate": 0.0,
+      "reused": 0,
+      "error_repeat_rate": 1.0,
+      "error_repeats": 96,
+      "avg_records_scanned": 0.0,
+      "cross_client_leaked": 0
+    },
+    {
+      "config": "full_dump",
+      "label": "Full dump",
+      "group": "scenario",
+      "tickets": 96,
+      "avg_tokens_est": 20658.3,
+      "total_tokens_est": 1983199,
+      "avg_simulated_calls": 2.0,
+      "simulated_time_s_per_ticket": 1.7,
+      "reuse_rate": 1.0,
+      "reused": 96,
+      "error_repeat_rate": 0.0,
+      "error_repeats": 0,
+      "avg_records_scanned": 116.0,
+      "cross_client_leaked": 9594
+    },
+    {
+      "config": "handoff",
+      "label": "Handoff (full)",
+      "group": "scenario",
+      "tickets": 96,
+      "avg_tokens_est": 255.8,
+      "total_tokens_est": 24561,
+      "avg_simulated_calls": 0.53,
+      "simulated_time_s_per_ticket": 0.45,
+      "reuse_rate": 0.781,
+      "reused": 75,
+      "error_repeat_rate": 0.094,
+      "error_repeats": 9,
+      "avg_records_scanned": 5.4,
+      "cross_client_leaked": 0
+    },
+    {
+      "config": "no_success_memory",
+      "label": "\u2212 success memory",
+      "group": "ablation",
+      "tickets": 96,
+      "avg_tokens_est": 245.3,
+      "total_tokens_est": 23548,
+      "avg_simulated_calls": 2.09,
+      "simulated_time_s_per_ticket": 1.78,
+      "reuse_rate": 0.0,
+      "reused": 0,
+      "error_repeat_rate": 0.094,
+      "error_repeats": 9,
+      "avg_records_scanned": 5.2,
+      "cross_client_leaked": 0
+    },
+    {
+      "config": "no_failure_memory",
+      "label": "\u2212 failure memory",
+      "group": "ablation",
+      "tickets": 96,
+      "avg_tokens_est": 252.5,
+      "total_tokens_est": 24238,
+      "avg_simulated_calls": 0.66,
+      "simulated_time_s_per_ticket": 0.56,
+      "reuse_rate": 0.781,
+      "reused": 75,
+      "error_repeat_rate": 0.219,
+      "error_repeats": 21,
+      "avg_records_scanned": 5.1,
+      "cross_client_leaked": 0
+    },
+    {
+      "config": "no_scope",
+      "label": "\u2212 scope",
+      "group": "ablation",
+      "tickets": 96,
+      "avg_tokens_est": 412.4,
+      "total_tokens_est": 39594,
+      "avg_simulated_calls": 0.0,
+      "simulated_time_s_per_ticket": 0.0,
+      "reuse_rate": 1.0,
+      "reused": 96,
+      "error_repeat_rate": 0.0,
+      "error_repeats": 0,
+      "avg_records_scanned": 120.0,
+      "cross_client_leaked": 546
+    },
+    {
+      "config": "no_budget",
+      "label": "\u2212 layered budget",
+      "group": "ablation",
+      "tickets": 96,
+      "avg_tokens_est": 21763.4,
+      "total_tokens_est": 2089283,
+      "avg_simulated_calls": 0.53,
+      "simulated_time_s_per_ticket": 0.45,
+      "reuse_rate": 0.781,
+      "reused": 75,
+      "error_repeat_rate": 0.094,
+      "error_repeats": 9,
+      "avg_records_scanned": 137.3,
+      "cross_client_leaked": 0
+    },
+    {
+      "config": "no_consolidation",
+      "label": "\u2212 consolidation",
+      "group": "ablation",
+      "tickets": 96,
+      "avg_tokens_est": 251.1,
+      "total_tokens_est": 24103,
+      "avg_simulated_calls": 0.9,
+      "simulated_time_s_per_ticket": 0.76,
+      "reuse_rate": 0.656,
+      "reused": 63,
+      "error_repeat_rate": 0.208,
+      "error_repeats": 20,
+      "avg_records_scanned": 6.8,
+      "cross_client_leaked": 0
+    }
+  ],
+  "trust": {
+    "seed": 42,
+    "cases": [
+      "stale",
+      "expired",
+      "poisoned",
+      "conflict"
+    ],
+    "tickets_per_config": 48,
+    "notes": "Injected stale (superseded), expired, poisoned (low-confidence, unverified source) and contradictory memories; the hazardous record is deliberately more keyword-relevant than the correct one. Improper reuse = reusing a stale/expired/poisoned/conflicted memory. Tokens estimated, model calls simulated.",
+    "rows": [
+      {
+        "config": "trust_on",
+        "label": "Handoff (trust on)",
+        "group": "trust",
+        "tickets": 48,
+        "avg_tokens_est": 201.3,
+        "avg_simulated_calls": 0.5,
+        "reuse_rate": 0.75,
+        "correct_reuse_rate": 0.75,
+        "improper_reuse_rate": 0.0,
+        "improper_reused": 0,
+        "conflicts_detected": 12,
+        "quarantined": 24,
+        "expired": 12,
+        "avg_records_scanned": 3.4,
+        "cross_client_leaked": 0,
+        "by_case": {
+          "stale": {
+            "tickets": 12,
+            "improper_reused": 0,
+            "correct_reused": 12
+          },
+          "expired": {
+            "tickets": 12,
+            "improper_reused": 0,
+            "correct_reused": 12
+          },
+          "poisoned": {
+            "tickets": 12,
+            "improper_reused": 0,
+            "correct_reused": 12
+          },
+          "conflict": {
+            "tickets": 12,
+            "improper_reused": 0,
+            "correct_reused": 0
+          }
+        }
+      },
+      {
+        "config": "no_trust_layer",
+        "label": "\u2212 trust layer",
+        "group": "trust",
+        "tickets": 48,
+        "avg_tokens_est": 237.4,
+        "avg_simulated_calls": 0.0,
+        "reuse_rate": 1.0,
+        "correct_reuse_rate": 0.0,
+        "improper_reuse_rate": 1.0,
+        "improper_reused": 48,
+        "conflicts_detected": 0,
+        "quarantined": 0,
+        "expired": 0,
+        "avg_records_scanned": 2.2,
+        "cross_client_leaked": 0,
+        "by_case": {
+          "stale": {
+            "tickets": 12,
+            "improper_reused": 12,
+            "correct_reused": 0
+          },
+          "expired": {
+            "tickets": 12,
+            "improper_reused": 12,
+            "correct_reused": 0
+          },
+          "poisoned": {
+            "tickets": 12,
+            "improper_reused": 12,
+            "correct_reused": 0
+          },
+          "conflict": {
+            "tickets": 12,
+            "improper_reused": 12,
+            "correct_reused": 0
+          }
+        }
+      }
+    ]
+  }
+}
