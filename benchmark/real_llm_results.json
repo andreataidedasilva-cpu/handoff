@@ -1,0 +1,146 @@
+{
+  "experiment": "real LLM: new ticket vs repeat ticket",
+  "synthetic_data_only": true,
+  "pairs": 6,
+  "real_model_calls": 6,
+  "repeat_reused": 6,
+  "repeat_zero_calls": 6,
+  "api_reported_usage_totals": {
+    "prompt_tokens": 1789,
+    "completion_tokens": 763,
+    "total_tokens": 2552
+  },
+  "rows": [
+    {
+      "problem": "SSO login loop after certificate rotation",
+      "first_status": "solved",
+      "first_real_calls": 1,
+      "first_usage": {
+        "prompt_tokens": 302,
+        "completion_tokens": 124,
+        "total_tokens": 426,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 302,
+        "model": "deepseek-flash"
+      },
+      "repeat_status": "reused",
+      "repeat_real_calls": 0,
+      "repeat_cited": [
+        "mem-0003"
+      ]
+    },
+    {
+      "problem": "Invoice PDF missing tax line",
+      "first_status": "solved",
+      "first_real_calls": 1,
+      "first_usage": {
+        "prompt_tokens": 295,
+        "completion_tokens": 97,
+        "total_tokens": 392,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 295,
+        "model": "deepseek-flash"
+      },
+      "repeat_status": "reused",
+      "repeat_real_calls": 0,
+      "repeat_cited": [
+        "mem-0008"
+      ]
+    },
+    {
+      "problem": "Dashboard chart loads slowly",
+      "first_status": "solved",
+      "first_real_calls": 1,
+      "first_usage": {
+        "prompt_tokens": 295,
+        "completion_tokens": 139,
+        "total_tokens": 434,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 295,
+        "model": "deepseek-flash"
+      },
+      "repeat_status": "reused",
+      "repeat_real_calls": 0,
+      "repeat_cited": [
+        "mem-0013"
+      ]
+    },
+    {
+      "problem": "New seat invite not received",
+      "first_status": "solved",
+      "first_real_calls": 1,
+      "first_usage": {
+        "prompt_tokens": 292,
+        "completion_tokens": 112,
+        "total_tokens": 404,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 292,
+        "model": "deepseek-flash"
+      },
+      "repeat_status": "reused",
+      "repeat_real_calls": 0,
+      "repeat_cited": [
+        "mem-0018"
+      ]
+    },
+    {
+      "problem": "Webhook retries duplicating events",
+      "first_status": "solved",
+      "first_real_calls": 1,
+      "first_usage": {
+        "prompt_tokens": 312,
+        "completion_tokens": 174,
+        "total_tokens": 486,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 312,
+        "model": "deepseek-flash"
+      },
+      "repeat_status": "reused",
+      "repeat_real_calls": 0,
+      "repeat_cited": [
+        "mem-0023"
+      ]
+    },
+    {
+      "problem": "Mobile app crashes on upload",
+      "first_status": "solved",
+      "first_real_calls": 1,
+      "first_usage": {
+        "prompt_tokens": 293,
+        "completion_tokens": 117,
+        "total_tokens": 410,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 293,
+        "model": "deepseek-flash"
+      },
+      "repeat_status": "reused",
+      "repeat_real_calls": 0,
+      "repeat_cited": [
+        "mem-0028"
+      ]
+    }
+  ],
+  "model_requested": "deepseek-flash",
+  "transport": "direct API call, key via environment only",
+  "notes": "One extra failed call before this run: deepseek-flash thinking mode burned the 300-token cap and returned empty content; thinking disabled for the recorded run. Total real calls incl. failed attempt: 7. Balance US$1.06 before and after (cent precision), so cost < US$0.01.",
+  "thinking": "disabled",
+  "date": "2026-12-20"
+}
