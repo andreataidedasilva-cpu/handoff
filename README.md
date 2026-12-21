@@ -32,9 +32,19 @@ Built for ContextCon (Meko by YugabyteDB). All demo data is synthetic.
 
 ## Live demo
 
-**[https://andreataidedasilva-cpu.github.io/handoff/](https://andreataidedasilva-cpu.github.io/handoff/)** — the visual demo, hosted with GitHub Pages from `docs/`. It also runs offline from `demo/index.html` (see *Visual demo* below); plain HTML/CSS/JS, relative paths, no network.
+**https://andreataidedasilva-cpu.github.io/handoff/** — the hosted
+visual demo (GitHub Pages). It also runs offline from `demo/index.html`
+(see *Visual demo* below); it is plain HTML/CSS/JS with relative paths
+and no network.
 
-Maintainer sync note: `demo/` is the single source of truth and `docs/` is its synced copy — after regenerating demo data, run `make sync-demo` and commit; never edit `docs/` by hand.
+Publishing it with GitHub Pages (maintainer steps): `demo/` is the
+single source of truth; `docs/` is a synced copy, because Pages serves
+only `/` or `/docs` from a branch. After regenerating demo data, run
+`make sync-demo`, commit, then in the GitHub repository go to
+**Settings → Pages → Build and deployment → Deploy from a branch**,
+select the `main` branch and the `/docs` folder, and save. The demo
+will be served at `https://<owner>.github.io/<repo>/`. Never edit
+`docs/` by hand.
 
 ## The shared memories
 
@@ -441,8 +451,10 @@ through REST (`https://api.mekodata.ai/api/v1`).
   is found through knowledge search, not memory search.
 - Every MCP memory tool needs a `conversation_id` for trace nesting;
   the adapter creates one conversation per store instance.
-- The solver is still the deterministic stand-in with simulated model
-  calls/time; no LLM is called yet. Token counts remain estimates.
+- The default solver is the deterministic stand-in with simulated model
+  calls/time, and benchmark token counts are estimates. A separate
+  opt-in real-LLM check (below) measures the same claim with a live
+  model and API-reported usage.
 
 ## Project layout
 
@@ -457,6 +469,8 @@ handoff/
                    human gate, reuse feedback, audit explanations
   agents.py        Triage, Resolver, Auditor
   meko.py          live Meko adapter (REST + hosted MCP) + operator CLI
+  llm.py           optional real-LLM solver (DeepSeek, env key only)
+  llm_benchmark.py new-vs-repeat experiment with API-reported usage
   demo.py          eight-scene end-to-end demo
   benchmark.py     reproducible benchmark + ablation (JSON/CSV output)
   export_demo.py   runs the prototype, exports demo/data.json + data.js
@@ -468,17 +482,51 @@ docs/              synced copy of demo/ for GitHub Pages (make sync-demo)
 benchmark/
   results.json     latest benchmark + ablation run
   results.csv      same, as CSV
+  real_llm_results.json  measured real-LLM check (see below)
 tests/             unittest suite: protocol, agents, budget, v1 memory,
                    benchmark/ablation, demo export, trust governance,
-                   Meko adapter (fake transport, no network)
+                   Meko adapter and LLM solver (fake transports, no network)
 ```
+
+## Real-LLM check (measured 2026-12-20)
+
+The benchmark above is simulated and labelled as such. Separately, the
+core claim was measured with a live model: an opt-in DeepSeek solver
+(`handoff/llm.py`) behind the Resolver, deterministic solver still the
+default. Six synthetic problems, each solved once by a fresh Resolver
+and then given again to another fresh Resolver:
+
+- New tickets: **6/6 solved, 1 real model call each**
+  (`deepseek-flash`, thinking mode disabled, temperature 0).
+- Repeat tickets: **6/6 reused from shared success memory, 0 calls**.
+- API-reported usage: **1,789 prompt + 763 completion = 2,552 tokens**
+  total, average **425 tokens per new ticket**; repeats cost 0.
+- Cost: **under US$0.01** (account balance unchanged at cent precision).
+- Disclosure: one extra failed call preceded the recorded run — with
+  thinking mode on, the model burned the 300-token output cap on
+  reasoning and returned empty content. Thinking is now disabled in
+  code and covered by a test. Total real calls including that attempt: 7.
+
+Full per-ticket rows: `benchmark/real_llm_results.json`. Reproduce with
+your own key (never commit or paste it anywhere):
+
+```bash
+# Offline smoke test (fake transport, no network, no cost):
+python3 -m handoff.llm_benchmark --fake --pairs 3
+
+# Real run: create a dedicated key at platform.deepseek.com, then
+# export it in your shell only:
+export DEEPSEEK_API_KEY=...   # your own key
+python3 -m handoff.llm_benchmark --pairs 6
+```
+
+Hard caps in code: at most 12 pairs (12 real calls), 300 output tokens
+per call. Without a key the program stops and makes no call.
 
 ## Roadmap
 
-1. Real LLM solver behind the Resolver, keeping the deterministic stand-in
-   for tests.
-2. Publish the hosted demo (GitHub Pages layout ready in `docs/`) and
-   prepare the presentation for judging.
+1. Point the hosted demo at the live Meko datapack.
+2. Cross-client generalized learning without leakage.
 
 ## License
 
