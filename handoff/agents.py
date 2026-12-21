@@ -34,6 +34,8 @@ class AgentResult:
     answer: str
     citations: list[str] = field(default_factory=list)
     simulated_model_calls: int = 0
+    real_model_calls: int = 0
+    model_usage: dict = field(default_factory=dict)
     context: Optional[ContextPackage] = None
     avoided_failure_id: Optional[str] = None
     record_id: Optional[str] = None
@@ -175,6 +177,16 @@ class TriageAgent(Agent):
 class ResolverAgent(Agent):
     role = "resolver"
 
+    def __init__(self, *args, solver=None, **kwargs) -> None:
+        """``solver`` optionally injects a real LLM (see handoff.llm).
+
+        Without it, behaviour is exactly the published deterministic
+        prototype. With it, only genuinely new tickets cost a real call;
+        reuse from success memory still costs zero.
+        """
+        super().__init__(*args, **kwargs)
+        self.solver = solver
+
     def solve(
         self,
         ticket: Ticket,
@@ -263,8 +275,28 @@ class ResolverAgent(Agent):
             avoided_failure_id = failure.id
             approach = "targeted-fix"
 
-        calls += 2  # simulated plan + verify
-        solution = self._solution_text(ticket, approach)
+        model_usage: dict = {}
+        real_calls = 0
+        if self.solver is not None:
+            try:
+                solution, model_usage = self.solver(ticket, approach, context)
+            except Exception:
+                # Never leave a coordination note held by a failed call:
+                # report completion (with the failure) so waiters can decide.
+                self.coordinator.complete(
+                    preflight.note.id,
+                    CompletionReport(
+                        agent_id=self.agent_id,
+                        resource=ticket.resource,
+                        summary=f"Ticket {ticket.id} solver call failed; nothing changed.",
+                        changed_resources=(),
+                    ),
+                )
+                raise
+            real_calls = 1
+        else:
+            calls += 2  # simulated plan + verify
+            solution = self._solution_text(ticket, approach)
         success = self.store.add(
             MemoryRecord(
                 kind=SUCCESS,
@@ -274,8 +306,14 @@ class ResolverAgent(Agent):
                 detail=(
                     f"Ticket {ticket.id}: {ticket.body} "
                     f"Requested: {ticket.requested_action}. "
-                    f"Approach used: {approach}. Evidence: synthetic checks "
-                    "passed after the fix; no customer data involved."
+                    f"Approach used: {approach}. "
+                    + (
+                        f"Solved by real LLM ({model_usage.get('model', 'unknown')}); "
+                        f"API-reported usage: {model_usage}. "
+                        if real_calls
+                        else "Evidence: synthetic checks passed after the fix; "
+                    )
+                    + "no customer data involved."
                 ),
                 resource=ticket.resource,
                 tags=tuple(ticket.title.lower().split()),
@@ -290,6 +328,8 @@ class ResolverAgent(Agent):
                     "ticket_id": ticket.id,
                     "approach": approach,
                     "dedupe_key": ticket.title,
+                    "solver": "real_llm" if real_calls else "deterministic",
+                    "model_usage": model_usage,
                 },
             )
         )
@@ -307,7 +347,8 @@ class ResolverAgent(Agent):
                     f"Pre-read failures considered: "
                     f"{[r.id for r, _ in preflight.relevant_failures]}. "
                     f"Avoided failure: {avoided_failure_id}. "
-                    f"Simulated model calls: {calls}."
+                    f"Simulated model calls: {calls}. "
+                    f"Real model calls: {real_calls}."
                 ),
                 resource=ticket.resource,
                 metadata={
@@ -317,6 +358,8 @@ class ResolverAgent(Agent):
                     "avoided_failure_id": avoided_failure_id,
                     "context_tokens": context.total_tokens,
                     "simulated_model_calls": calls,
+                    "real_model_calls": real_calls,
+                    "model_usage": model_usage,
                 },
             )
         )
@@ -335,6 +378,8 @@ class ResolverAgent(Agent):
             answer=solution,
             citations=[success.id],
             simulated_model_calls=calls,
+            real_model_calls=real_calls,
+            model_usage=model_usage,
             context=context,
             avoided_failure_id=avoided_failure_id,
             record_id=success.id,
