@@ -235,7 +235,7 @@ explanation, never silently injected.
 Requires Python 3.10+. No dependencies.
 
 ```bash
-python3 -m handoff.demo          # end-to-end demo, eight scenes
+python3 -m handoff.demo          # end-to-end demo, eight scenes (offline)
 python3 -m handoff.consolidate   # consolidation pass on synthetic drafts
 python3 -m handoff.benchmark     # benchmark + ablation, saves JSON/CSV
 python3 -m handoff.export_demo   # regenerate the visual demo's data
@@ -251,7 +251,7 @@ python3 -m http.server --directory demo
 # then visit http://localhost:8000
 ```
 
-The page plays the eight scenes step by step (agents, shared memory
+The page plays nine scenes (eight offline plus the measured live-Meko run) step by step (agents, shared memory
 growing by kind, coordination blocking/escalation, reuse, failure
 prevention, consolidation, trust governance) and charts the token
 scenarios, benchmark, ablation and trust suite. Every number on the page comes from `demo/data.json`, generated
@@ -471,7 +471,8 @@ handoff/
   meko.py          live Meko adapter (REST + hosted MCP) + operator CLI
   llm.py           optional real-LLM solver (DeepSeek, env key only)
   llm_benchmark.py new-vs-repeat experiment with API-reported usage
-  demo.py          eight-scene end-to-end demo
+  demo.py          eight-scene end-to-end demo (offline)
+  live_demo.py     same agents on a live Meko datapack (real IDs)
   benchmark.py     reproducible benchmark + ablation (JSON/CSV output)
   export_demo.py   runs the prototype, exports demo/data.json + data.js
 demo/
@@ -483,6 +484,7 @@ benchmark/
   results.json     latest benchmark + ablation run
   results.csv      same, as CSV
   real_llm_results.json  measured real-LLM check (see below)
+  live_meko_results.json measured live-Meko run (see below)
 tests/             unittest suite: protocol, agents, budget, v1 memory,
                    benchmark/ablation, demo export, trust governance,
                    Meko adapter and LLM solver (fake transports, no network)
@@ -523,10 +525,51 @@ python3 -m handoff.llm_benchmark --pairs 6
 Hard caps in code: at most 12 pairs (12 real calls), 300 output tokens
 per call. Without a key the program stops and makes no call.
 
+## Live Meko demo (measured 2026-12-23)
+
+The same Triage/Resolver/Auditor agents also run end to end on a real
+Meko datapack (`handoff-contextcon`, id
+`d82091d9-6b4d-47f6-8322-25a82055545b`), each phase in a fresh session
+so reuse and audit provably come from Meko recall. Measured run
+`20261223171629` (synthetic tickets, unique per-run tenant scope;
+deterministic solver, simulated calls labelled):
+
+- Triage: no prior solution in Meko recall, routed to Resolver.
+- Resolver solved; success memory
+  `d90e033f-be90-44c0-8c9f-9644f86149ae`
+  and failure memory
+  `64a238af-ca6d-4f42-948f-ada562864986`
+  promoted to Meko shared knowledge; state notes stayed private.
+- Fresh Resolver reused the solution from Meko shared knowledge with
+  **0 solver calls**; another fresh Resolver avoided the recorded
+  failure on a different ticket.
+- Fresh Auditor explained the decision from Meko records alone, no
+  gaps, evidence digest verified.
+- Datapack counts: knowledge 2
+  -> 5, private memories
+  1 ->
+  10; evidence artifact
+  `live-meko-run-20261223171629.json` sha256
+  `cf0bb3be04ece5304ee9cda3ef50d258d9bff65a904c927123eb971553630e57` read back byte-exact.
+- 5 MCP conversations, 12
+  records in the run scope. Full evidence:
+  `benchmark/live_meko_results.json`; scene 9 of the visual demo is
+  exported from it.
+
+Reproduce with your own Meko account/datapack (key via environment
+only, never commit it):
+
+```bash
+export MEKO_API_KEY=<your key>
+export MEKO_DATAPACK_ID=<your datapack id>
+python3 -m handoff.live_demo --out benchmark/live_meko_results.json
+python3 -m handoff.export_demo   # refresh visual demo scene 9
+```
+
+
 ## Roadmap
 
-1. Point the hosted demo at the live Meko datapack.
-2. Cross-client generalized learning without leakage.
+1. Cross-client generalized learning without leakage.
 
 ## License
 
