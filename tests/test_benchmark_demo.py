@@ -88,7 +88,7 @@ class ExportDemoTests(unittest.TestCase):
         self.assertEqual(
             scene_ids,
             ["solve", "reuse", "coordination", "failure", "auditor",
-             "consolidation", "trust", "benchmark"],
+             "consolidation", "trust", "benchmark", "live-meko"],
         )
         for scene in self.data["scenes"]:
             self.assertTrue(scene["title"])
@@ -125,7 +125,7 @@ class ExportDemoTests(unittest.TestCase):
         trust_metrics = scenes["trust"]["metrics"]
         self.assertFalse(trust_metrics["stale_reused"])
         self.assertFalse(trust_metrics["poisoned_reused"])
-        token_rows = self.data["scenes"][-1]["metrics"]["token_scenarios"]
+        token_rows = scenes["benchmark"]["metrics"]["token_scenarios"]
         self.assertEqual(len(token_rows), 3)
 
     def test_export_writes_valid_json_and_js(self):
