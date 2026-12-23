@@ -77,7 +77,7 @@ from .store import MemoryStore
 
 REST_BASE_URL = "https://api.mekodata.ai/api/v1"
 MCP_URL = "https://mcp.mekodata.ai/mcp"
-USER_AGENT = "handoff-prototype/0.5"
+USER_AGENT = "handoff-prototype/0.7"
 
 RECORD_MARKER = "HANDOFF_RECORD_JSON:"
 _UUID_RE = re.compile(
@@ -210,6 +210,12 @@ class MekoMemoryStore(MemoryStore):
         self._mcp_ready = False
         self._rpc_id = 0
         self.last_search_scanned = 0
+        self._list_cache: Optional[list[MemoryRecord]] = None
+
+    @property
+    def conversation_id(self) -> Optional[str]:
+        """MCP conversation id once created (visible trace id)."""
+        return self._conversation_id
 
     # -- plumbing -------------------------------------------------------------
 
@@ -306,7 +312,7 @@ class MekoMemoryStore(MemoryStore):
                     "protocolVersion": "2025-03-26",
                     "capabilities": {},
                     "clientInfo": {"name": "handoff-prototype",
-                                   "version": "0.5.0"},
+                                   "version": "0.7.0"},
                 },
             )
             self._mcp_rpc("notifications/initialized", {}, notify=True)
@@ -418,6 +424,10 @@ class MekoMemoryStore(MemoryStore):
             record.metadata["meko_promoted"] = bool(
                 promoted.get("inserted_ids") or promoted.get("updated_ids")
             )
+        if self._list_cache is not None:
+            self._list_cache = [
+                r for r in self._list_cache if r.id != record.id
+            ] + [record]
         return record
 
     def _list_rows(self, promoted: bool) -> list[dict]:
@@ -441,19 +451,46 @@ class MekoMemoryStore(MemoryStore):
                 return rows
             page += 1
 
-    def list(self, kind: Optional[str] = None) -> list[MemoryRecord]:
-        """All Handoff records in the datapack, private + promoted."""
-        records: dict[str, MemoryRecord] = {}
-        for promoted in (False, True):
-            for row in self._list_rows(promoted):
-                record = parse_record_text(row.get("data", ""))
-                if record is None:
-                    continue
-                record.metadata.setdefault("meko_memory_id", row.get("id"))
-                record.metadata["meko_promoted"] = promoted
-                records[record.id] = record
-        out = [r for r in records.values() if kind is None or r.kind == kind]
-        return sorted(out, key=lambda r: r.created_at)
+    def list(
+        self,
+        kind: Optional[str] = None,
+        scope_project: Optional[str] = None,
+        scope_topic: Optional[str] = None,
+        visibility: Optional[str] = None,
+        status: Optional[str] = None,
+    ) -> list[MemoryRecord]:
+        """All Handoff records in the datapack, private + promoted.
+
+        Same filter signature as the local store, so agents/context run
+        unchanged on either backend. Cached per store instance (kept in
+        sync by ``add``); a fresh instance always re-reads Meko, which is
+        what makes cross-session reuse/audit provable.
+        """
+        if self._list_cache is None:
+            records: dict[str, MemoryRecord] = {}
+            for promoted in (False, True):
+                for row in self._list_rows(promoted):
+                    record = parse_record_text(row.get("data", ""))
+                    if record is None:
+                        continue
+                    record.metadata.setdefault(
+                        "meko_memory_id", row.get("id"))
+                    record.metadata["meko_promoted"] = promoted
+                    records[record.id] = record
+            self._list_cache = sorted(
+                records.values(), key=lambda r: r.created_at)
+        out = self._list_cache
+        if kind is not None:
+            out = [r for r in out if r.kind == kind]
+        if scope_project is not None:
+            out = [r for r in out if r.scope_project == scope_project]
+        if scope_topic is not None:
+            out = [r for r in out if r.scope_topic == scope_topic]
+        if visibility is not None:
+            out = [r for r in out if r.visibility == visibility]
+        if status is not None:
+            out = [r for r in out if r.status == status]
+        return list(out)
 
     def get(self, record_id: str) -> Optional[MemoryRecord]:
         """By Handoff record id, or by Meko memory UUID."""

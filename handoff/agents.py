@@ -269,6 +269,7 @@ class ResolverAgent(Agent):
                         "failed_approach": approach,
                         "correct_path": "targeted-fix",
                         "ticket_id": ticket.id,
+                        "synthetic": True,
                     },
                 )
             )
@@ -330,6 +331,7 @@ class ResolverAgent(Agent):
                     "dedupe_key": ticket.title,
                     "solver": "real_llm" if real_calls else "deterministic",
                     "model_usage": model_usage,
+                    "synthetic": True,
                 },
             )
         )
@@ -360,6 +362,7 @@ class ResolverAgent(Agent):
                     "simulated_model_calls": calls,
                     "real_model_calls": real_calls,
                     "model_usage": model_usage,
+                    "synthetic": True,
                 },
             )
         )

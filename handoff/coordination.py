@@ -118,7 +118,7 @@ class CoordinationManager:
                 title=title,
                 summary=summary,
                 resource=resource,
-                metadata={"to_agent": to_agent},
+                metadata={"to_agent": to_agent, "synthetic": True},
             )
         )
 
@@ -190,6 +190,7 @@ class CoordinationManager:
                     "heartbeat_at": now,
                     "expires_at": now + self.lock_ttl,
                     "waiters": [],
+                    "synthetic": True,
                 },
             )
         )

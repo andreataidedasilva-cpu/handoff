@@ -394,6 +394,59 @@ def build_demo_data() -> dict:
         {"token_scenarios": rows},
     )
 
+    # Scene 9: measured live Meko run (exported evidence, real IDs) -------
+    live_path = (Path(__file__).resolve().parent.parent
+                 / "benchmark" / "live_meko_results.json")
+    if live_path.exists():
+        live = json.loads(live_path.read_text(encoding="utf-8"))
+        lp = live["phases"]
+        solved = lp["resolver_solves_and_remembers"]
+        add_scene(
+            "live-meko",
+            "9 · Live on Meko: same agents, real datapack",
+            "Measured run on the handoff-contextcon Meko datapack: "
+            "success/failure promoted to shared knowledge, state notes "
+            "private, fresh sessions reuse and audit from Meko recall "
+            "alone. Real Meko memory IDs below; full evidence in "
+            "benchmark/live_meko_results.json.",
+            [
+                _step("Triage", "New ticket, Meko recall empty",
+                      lp["triage_new_ticket"]["answer"], "classified"),
+                _step("Resolver", "Solves; success promoted to shared "
+                      "knowledge",
+                      f"Meko memory {solved['success']['meko_memory_id']} "
+                      f"(Handoff {solved['success']['handoff_id']}); "
+                      f"failure {solved['failure']['meko_memory_id']} "
+                      "also promoted; state note stayed private.",
+                      "solved"),
+                _step("Resolver (fresh session)",
+                      "Reuses from Meko shared knowledge",
+                      f"Status {lp['fresh_resolver_reuses']['status']}, "
+                      f"solver calls "
+                      f"{lp['fresh_resolver_reuses']['solver_calls']}, "
+                      f"cites {lp['fresh_resolver_reuses']['citations']}.",
+                      "reused"),
+                _step("Resolver (fresh session)",
+                      "Avoids the recorded failure",
+                      "Avoided failure "
+                      f"{lp['fresh_resolver_avoids_failure']['avoided_failure_id']} "
+                      "recalled from Meko on a different ticket.",
+                      "memory"),
+                _step("Auditor (fresh session)",
+                      "Explains from Meko records alone",
+                      f"Gaps none: "
+                      f"{lp['fresh_auditor_explains']['gaps_none']}; "
+                      "evidence digest verified: "
+                      f"{lp['fresh_auditor_explains']['evidence_digest_verified']}; "
+                      f"artifact sha256 "
+                      f"{live['artifact']['content_hash_sha256'][:16]}… "
+                      "read back byte-exact.", "explained"),
+            ],
+            {"datapack_counts_before": live["datapack_counts_before"],
+             "datapack_counts_after": live["datapack_counts_after"],
+             "conversations": len(live["conversation_ids"])},
+        )
+
     return {
         "title": "Handoff",
         "tagline": "Agents that remember, coordinate, and never solve it twice.",
@@ -404,8 +457,10 @@ def build_demo_data() -> dict:
             "behaviour — scoped search, layered recall, reuse, failure "
             "avoidance, coordination, consolidation, trust governance, "
             "leakage — is "
-            "measured through the real code paths. Live Meko integration "
-            "is the next step; this demo runs fully offline."
+            "measured through the real code paths. Scenes 1-8 run "
+            "offline; scene 9 is exported from a measured live run of "
+            "the same agents on a real Meko datapack "
+            "(benchmark/live_meko_results.json)."
         ),
         "agents": [
             {"name": "Triage", "role": "Classifies, searches memory first, "
