@@ -1,7 +1,7 @@
 window.HANDOFF_DEMO = {
   "title": "Handoff",
   "tagline": "Agents that remember, coordinate, and never solve it twice.",
-  "honesty": "Synthetic data only. Token counts are estimates (ceil(characters / 4)). Model calls and model time are simulated; the solver is a deterministic stand-in. Memory behaviour \u2014 scoped search, layered recall, reuse, failure avoidance, coordination, consolidation, trust governance, leakage \u2014 is measured through the real code paths. Live Meko integration is the next step; this demo runs fully offline.",
+  "honesty": "Synthetic data only. Token counts are estimates (ceil(characters / 4)). Model calls and model time are simulated; the solver is a deterministic stand-in. Memory behaviour \u2014 scoped search, layered recall, reuse, failure avoidance, coordination, consolidation, trust governance, leakage \u2014 is measured through the real code paths. Scenes 1-8 run offline; scene 9 is exported from a measured live run of the same agents on a real Meko datapack (benchmark/live_meko_results.json).",
   "agents": [
     {
       "name": "Triage",
@@ -235,7 +235,7 @@ window.HANDOFF_DEMO = {
         {
           "actor": "Auditor",
           "action": "Explains the past decision",
-          "detail": "Decision: Resolved 'SSO login loop after IdP certificate rotation' on tenant:northwind/auth/sso using 'update-saml-certificate': applied the targeted change, verified with synthetic checks, and recorded the fix for reuse.\nMade by resolver-1 on tenant:northwind/auth/sso.\nTrust: status=active, confidence=0.88, provenance=agent:resolver-1, valid_until=None, recallable=True.\nWhy: Chose 'update-saml-certificate' after the double pre-read (state notes + failure records). Context budget: 200 tokens. Pre-read failures considered: []. Avoided failure: None. Simulated model calls: 2.\nEvidence (pointer mem-0040, verbatim, digest verified):\nTicket T-1001 conversation (synthetic, verbatim):\nCustomer: Users are redirected in a loop after the identity provider rotated its signing certificate.\nRequested: Update SAML signing certificate and clear metadata cache.\nAgent: applied 'update-saml-certificate'; synthetic checks passed.\nCustomer: confirmed resolved.\nGaps: none found.\nReusable: yes.",
+          "detail": "Decision: Resolved 'SSO login loop after IdP certificate rotation' on tenant:northwind/auth/sso using 'update-saml-certificate': applied the targeted change, verified with synthetic checks, and recorded the fix for reuse.\nMade by resolver-1 on tenant:northwind/auth/sso.\nTrust: status=active, confidence=0.88, provenance=agent:resolver-1, valid_until=None, recallable=True.\nWhy: Chose 'update-saml-certificate' after the double pre-read (state notes + failure records). Context budget: 200 tokens. Pre-read failures considered: []. Avoided failure: None. Simulated model calls: 2. Real model calls: 0.\nEvidence (pointer mem-0040, verbatim, digest verified):\nTicket T-1001 conversation (synthetic, verbatim):\nCustomer: Users are redirected in a loop after the identity provider rotated its signing certificate.\nRequested: Update SAML signing certificate and clear metadata cache.\nAgent: applied 'update-saml-certificate'; synthetic checks passed.\nCustomer: confirmed resolved.\nGaps: none found.\nReusable: yes.",
           "status": "explained"
         }
       ],
@@ -492,6 +492,71 @@ window.HANDOFF_DEMO = {
             "error_repeat_rate": 0.0
           }
         ]
+      }
+    },
+    {
+      "id": "live-meko",
+      "title": "9 \u00b7 Live on Meko: same agents, real datapack",
+      "caption": "Measured run on the handoff-contextcon Meko datapack: success/failure promoted to shared knowledge, state notes private, fresh sessions reuse and audit from Meko recall alone. Real Meko memory IDs below; full evidence in benchmark/live_meko_results.json.",
+      "steps": [
+        {
+          "actor": "Triage",
+          "action": "New ticket, Meko recall empty",
+          "detail": "[authentication] No prior solution in shared memory. Routing to Resolver.",
+          "status": "classified"
+        },
+        {
+          "actor": "Resolver",
+          "action": "Solves; success promoted to shared knowledge",
+          "detail": "Meko memory d90e033f-be90-44c0-8c9f-9644f86149ae (Handoff mem-0006); failure 64a238af-ca6d-4f42-948f-ada562864986 also promoted; state note stayed private.",
+          "status": "solved"
+        },
+        {
+          "actor": "Resolver (fresh session)",
+          "action": "Reuses from Meko shared knowledge",
+          "detail": "Status reused, solver calls 0, cites ['mem-0006'].",
+          "status": "reused"
+        },
+        {
+          "actor": "Resolver (fresh session)",
+          "action": "Avoids the recorded failure",
+          "detail": "Avoided failure mem-0005 recalled from Meko on a different ticket.",
+          "status": "memory"
+        },
+        {
+          "actor": "Auditor (fresh session)",
+          "action": "Explains from Meko records alone",
+          "detail": "Gaps none: True; evidence digest verified: True; artifact sha256 cf0bb3be04ece530\u2026 read back byte-exact.",
+          "status": "explained"
+        }
+      ],
+      "memory": {
+        "success": 33,
+        "state": 0,
+        "failure": 14,
+        "fact": 2,
+        "decision": 1,
+        "private_drafts": 1,
+        "held_drafts": 1,
+        "quarantined": 1,
+        "superseded": 2,
+        "expired": 1,
+        "total_records": 80
+      },
+      "metrics": {
+        "datapack_counts_before": {
+          "memory_count": 1,
+          "knowledge_count": 2,
+          "collective_memory_count": 2,
+          "learnings_count": 1
+        },
+        "datapack_counts_after": {
+          "memory_count": 10,
+          "knowledge_count": 5,
+          "collective_memory_count": 5,
+          "learnings_count": 10
+        },
+        "conversations": 5
       }
     }
   ],
