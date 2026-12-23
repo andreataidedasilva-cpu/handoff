@@ -1,0 +1,115 @@
+{
+  "mode": "live-meko",
+  "run_id": "20261223171629",
+  "started_at_utc": "2026-12-23T17:16:29.368554+00:00",
+  "datapack_id": "d82091d9-6b4d-47f6-8322-25a82055545b",
+  "tenant_scope": "live-20261223171629",
+  "synthetic_data_only": true,
+  "solver": "deterministic stand-in (simulated calls, labelled)",
+  "conversation_ids": [
+    "4ebdf21112804d5d8270e396eefe0aa3",
+    "6389da8b212f4dc68d1abd14ee35de85",
+    "2e72ec4b2f6c47cfa597ff602eedc809",
+    "371d67ea21c44fca80a298e1992fc1b6",
+    "624efca5a3cb45668f77818ea4879a2f"
+  ],
+  "datapack_counts_before": {
+    "memory_count": 1,
+    "knowledge_count": 2,
+    "collective_memory_count": 2,
+    "learnings_count": 1
+  },
+  "datapack_counts_after": {
+    "memory_count": 10,
+    "knowledge_count": 5,
+    "collective_memory_count": 5,
+    "learnings_count": 10
+  },
+  "phases": {
+    "triage_new_ticket": {
+      "status": "classified",
+      "answer": "[authentication] No prior solution in shared memory. Routing to Resolver."
+    },
+    "resolver_solves_and_remembers": {
+      "status": "solved",
+      "simulated_model_calls": 3,
+      "success": {
+        "handoff_id": "mem-0006",
+        "meko_memory_id": "d90e033f-be90-44c0-8c9f-9644f86149ae",
+        "kind": "success",
+        "promoted_to_shared_knowledge": true,
+        "found_in_meko": true
+      },
+      "failure": {
+        "handoff_id": "mem-0005",
+        "meko_memory_id": "64a238af-ca6d-4f42-948f-ada562864986",
+        "kind": "failure",
+        "promoted_to_shared_knowledge": true,
+        "found_in_meko": true
+      },
+      "state_notes_private": [
+        {
+          "handoff_id": "mem-0004",
+          "meko_memory_id": "29628d4a-ea22-47ad-a781-3d73302972bc",
+          "kind": "state",
+          "promoted_to_shared_knowledge": false,
+          "found_in_meko": true
+        }
+      ],
+      "completion_state": {
+        "handoff_id": "mem-0008",
+        "meko_memory_id": "645403fa-50a9-4249-9dda-ce6048a0d4a7",
+        "kind": "state",
+        "promoted_to_shared_knowledge": false,
+        "found_in_meko": true
+      }
+    },
+    "fresh_resolver_reuses": {
+      "status": "reused",
+      "solver_calls": 0,
+      "citations": [
+        "mem-0006"
+      ],
+      "answer": "Answered from success memory: Resolved 'SSO login loop after IdP certificate rotation' on tenant:live-20261223171629/auth/sso using 'targeted-fix': applied the targeted change, verified with synthetic checks, and recorded the fix for reuse."
+    },
+    "fresh_resolver_avoids_failure": {
+      "status": "solved",
+      "avoided_failure_id": "mem-0005",
+      "success": {
+        "handoff_id": "mem-0012",
+        "meko_memory_id": "fa1e14f3-b4c4-41cd-8414-eb8d8200bf42",
+        "kind": "success",
+        "promoted_to_shared_knowledge": true,
+        "found_in_meko": true
+      }
+    },
+    "fresh_auditor_explains": {
+      "status": "explained",
+      "citations": [
+        "mem-0006",
+        "mem-0007"
+      ],
+      "gaps_none": true,
+      "evidence_digest_verified": true
+    }
+  },
+  "artifact": {
+    "filename": "live-meko-run-20261223171629.json",
+    "content_hash_sha256": "cf0bb3be04ece5304ee9cda3ef50d258d9bff65a904c927123eb971553630e57",
+    "read_back_byte_exact": true
+  },
+  "verification": {
+    "records_in_run_scope": 12,
+    "record_kinds": [
+      "context_audit",
+      "decision_trace",
+      "failure",
+      "state",
+      "success"
+    ],
+    "success_found_by_meko_id": true,
+    "reuse_zero_solver_calls": true,
+    "failure_avoided_matches_recorded": true
+  },
+  "ok": true
+}
